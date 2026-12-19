@@ -1,4 +1,4 @@
-# RebuttalOS — Peer-Review Revision Tracker
+# RebuttalOS - Peer-Review Revision Tracker
 
 A lightweight, browser-only workspace for organizing peer-review comments, tracking manuscript revisions, and compiling submission-ready point-by-point response letters.
 
