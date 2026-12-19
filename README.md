@@ -5,7 +5,7 @@ A clean, browser-only workspace for organizing peer-review comments, triaging re
 **Live Tool:** https://adityanarayansharma.github.io/rebuttal-os/
 
 ## Why RebuttalOS?
-Managing 30–50 overlapping comments across multiple reviewers in a plain Word document is tedious and error-prone. RebuttalOS gives researchers a calm, structured workflow without using AI to write their science and without ever sending confidential review reports to a server.
+Managing 30-50 overlapping comments across multiple reviewers in a plain Word document is tedious and error-prone. RebuttalOS gives researchers a calm, structured workflow without using AI to write their science and without ever sending confidential review reports to a server.
 
 ## Verifiable Privacy (Zero-Server Architecture)
 - **100% Local Execution:** Pure static `index.html`, `styles.css`, and `app.js`. No backend, no database, no analytics, and no AI APIs.
