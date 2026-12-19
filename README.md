@@ -1,4 +1,4 @@
-# RebuttalOS — Peer-Review Revision Workspace
+# RebuttalOS - Peer-Review Revision Workspace
 
 A clean, browser-only workspace for organizing peer-review comments, triaging revisions on an interactive 2×2 matrix, and compiling submission-ready point-by-point response letters.
 
