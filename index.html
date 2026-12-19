@@ -3,2255 +3,431 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none';">
-  <title>RebuttalOS — Peer-Review Revision Tracker</title>
-  <style>
-    :root {
-      --bg: #F7F6F2;
-      --surface: #FFFFFF;
-      --surface-alt: #F1EFE9;
-      --border: #E2E0D8;
-      --border-strong: #C9C5B9;
-      --text: #1B1D21;
-      --text-muted: #5A5E66;
-      --text-subtle: #848890;
-      --navy: #1D3557;
-      --navy-hover: #142640;
-      --navy-soft: #EEF2F6;
-      --sage: #2E6F40;
-      --sage-soft: #EBF4EE;
-      --ochre: #A66A0A;
-      --ochre-soft: #FBF4E6;
-      --terra: #A83232;
-      --terra-soft: #FAECEC;
-      --slate: #4A5568;
-      --slate-soft: #EDF0F3;
-      --radius: 6px;
-      --shadow-sm: 0 1px 2px rgba(27, 29, 33, 0.04);
-      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-serif: Georgia, "Times New Roman", Times, serif;
-      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      font-size: 14px;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    .tabular { font-variant-numeric: tabular-nums; }
-    .mono { font-family: var(--font-mono); }
-    .serif { font-family: var(--font-serif); }
-
-    /* Top Header */
-    header.topbar {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 50;
-    }
-
-    .topbar-inner {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 0 20px;
-      height: 58px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 5px;
-      background: var(--navy);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font-serif);
-      font-weight: 700;
-      font-size: 15px;
-      letter-spacing: -0.02em;
-    }
-
-    .brand-text h1 {
-      font-size: 15px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
-      line-height: 1.1;
-    }
-
-    .brand-text span {
-      font-size: 11px;
-      color: var(--text-muted);
-      letter-spacing: 0.02em;
-    }
-
-    nav.tabs {
-      display: flex;
-      gap: 4px;
-      height: 100%;
-      align-items: center;
-    }
-
-    .tab-btn {
-      background: transparent;
-      border: none;
-      padding: 8px 14px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-muted);
-      cursor: pointer;
-      border-radius: var(--radius);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .tab-btn:hover { background: var(--surface-alt); color: var(--text); }
-    .tab-btn.active { background: var(--navy-soft); color: var(--navy); font-weight: 600; }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-shrink: 0;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 12px;
-      border-radius: var(--radius);
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      transition: all 0.15s;
-      font-family: var(--font-sans);
-      white-space: nowrap;
-    }
-
-    .btn:hover { background: var(--surface-alt); border-color: var(--border-strong); }
-    .btn-primary { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .btn-primary:hover { background: var(--navy-hover); border-color: var(--navy-hover); }
-    .btn-shield { background: var(--sage-soft); color: var(--sage); border-color: #C5DFCE; }
-    .btn-shield:hover { background: #DFEFE4; border-color: #9EC9AC; }
-    .btn-danger { color: var(--terra); border-color: #E7C2C2; background: var(--surface); }
-    .btn-danger:hover { background: var(--terra-soft); }
-    .btn-sm { padding: 4px 9px; font-size: 12px; }
-
-    /* Main Layout */
-    main.container {
-      max-width: 1360px;
-      margin: 0 auto;
-      padding: 20px;
-    }
-
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* Cards */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow-sm);
-    }
-
-    .card-header {
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .card-title {
-      font-size: 13px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-    }
-
-    .card-body { padding: 16px; }
-
-    /* Manuscript Strip */
-    .meta-strip {
-      display: grid;
-      grid-template-columns: 2.2fr 1.3fr 0.9fr 0.8fr 1.1fr;
-      gap: 12px;
-      padding: 14px 16px;
-      margin-bottom: 18px;
-      align-items: end;
-    }
-
-    .meta-field label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-subtle);
-      margin-bottom: 4px;
-    }
-
-    .meta-field input {
-      width: 100%;
-      border: 1px solid transparent;
-      background: transparent;
-      padding: 4px 6px;
-      margin-left: -6px;
-      border-radius: 4px;
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text);
-      font-family: var(--font-sans);
-    }
-
-    .meta-field input:hover { background: var(--surface-alt); }
-    .meta-field input:focus { outline: none; background: var(--surface); border-color: var(--navy); }
-
-    .deadline-box {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .countdown-pill {
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 99px;
-      font-family: var(--font-mono);
-      white-space: nowrap;
-    }
-
-    .countdown-ok { background: var(--navy-soft); color: var(--navy); }
-    .countdown-warn { background: var(--ochre-soft); color: var(--ochre); }
-    .countdown-over { background: var(--terra-soft); color: var(--terra); }
-
-    /* KPI Row */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 14px;
-      margin-bottom: 18px;
-    }
-
-    .kpi-card {
-      padding: 15px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .kpi-label {
-      font-size: 11.5px;
-      color: var(--text-muted);
-      font-weight: 500;
-      margin-bottom: 4px;
-    }
-
-    .kpi-val {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-    }
-
-    .kpi-sub {
-      font-size: 11.5px;
-      color: var(--text-subtle);
-      margin-top: 4px;
-    }
-
-    /* War Room Grid */
-    .war-grid {
-      display: grid;
-      grid-template-columns: 1.55fr 1fr;
-      gap: 18px;
-      margin-bottom: 18px;
-    }
-
-    /* Progress & Mix */
-    .stacked-bar {
-      height: 10px;
-      border-radius: 99px;
-      background: var(--surface-alt);
-      overflow: hidden;
-      display: flex;
-      margin: 10px 0 12px;
-    }
-
-    .stack-seg { height: 100%; transition: width 0.25s ease; }
-
-    .legend-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-
-    .reviewer-row {
-      display: grid;
-      grid-template-columns: 115px 1fr 68px;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 10px;
-      margin: 0 -10px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background 0.12s;
-    }
-
-    .reviewer-row:hover { background: var(--surface-alt); }
-
-    .rev-bar-track {
-      height: 8px;
-      background: var(--surface-alt);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-
-    .rev-bar-fill {
-      height: 100%;
-      background: var(--navy);
-      border-radius: 99px;
-      transition: width 0.25s ease;
-    }
-
-    /* 2x2 Matrix */
-    .matrix-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .quadrant {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      min-height: 175px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.15s, background 0.15s;
-    }
-
-    .quadrant.drag-over {
-      border-color: var(--navy);
-      background: var(--navy-soft);
-    }
-
-    .quad-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 6px;
-    }
-
-    .quad-title { font-size: 12.5px; font-weight: 600; color: var(--text); }
-    .quad-sub { font-size: 11px; color: var(--text-subtle); }
-
-    .quad-count {
-      font-size: 11px;
-      font-family: var(--font-mono);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 1px 7px;
-      border-radius: 99px;
-      color: var(--text-muted);
-    }
-
-    .quad-items { display: flex; flex-direction: column; gap: 6px; flex: 1; }
-
-    .q-chip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 7px 9px;
-      cursor: grab;
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 12px;
-      transition: border-color 0.12s, box-shadow 0.12s;
-    }
-
-    .q-chip:hover { border-color: var(--navy); box-shadow: 0 2px 5px rgba(29,53,87,0.08); }
-    .q-chip:active { cursor: grabbing; }
-
-    .q-chip-text {
-      color: var(--text-muted);
-      overflow: hidden;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      line-height: 1.35;
-    }
-
-    /* Badges */
-    .id-badge {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: var(--navy-soft);
-      color: var(--navy);
-      flex-shrink: 0;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 99px;
-    }
-
-    .pill-sage { background: var(--sage-soft); color: var(--sage); }
-    .pill-ochre { background: var(--ochre-soft); color: var(--ochre); }
-    .pill-terra { background: var(--terra-soft); color: var(--terra); }
-    .pill-slate { background: var(--slate-soft); color: var(--slate); }
-    .pill-navy { background: var(--navy-soft); color: var(--navy); }
-
-    /* Radar List */
-    .radar-item {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      background: var(--bg);
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-    }
-
-    .radar-item:hover { border-color: var(--navy); background: var(--surface); }
-
-    /* Workspace Split Pane */
-    .workspace-shell {
-      display: grid;
-      grid-template-columns: 360px 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-
-    .ws-list-card {
-      position: sticky;
-      top: 76px;
-      max-height: calc(100vh - 96px);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .ws-filters {
-      padding: 12px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .input, select.input, textarea.input {
-      width: 100%;
-      padding: 7px 10px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      font-family: var(--font-sans);
-      font-size: 13px;
-      color: var(--text);
-      background: var(--surface);
-    }
-
-    .input:focus, select.input:focus, textarea.input:focus {
-      outline: none;
-      border-color: var(--navy);
-      box-shadow: 0 0 0 2px rgba(29, 53, 87, 0.1);
-    }
-
-    .filter-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-    }
-
-    .ws-list {
-      overflow-y: auto;
-      flex: 1;
-    }
-
-    .ws-item {
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-      transition: background 0.12s;
-    }
-
-    .ws-item:hover { background: var(--bg); }
-    .ws-item.selected { background: var(--navy-soft); border-left: 3px solid var(--navy); padding-left: 11px; }
-
-    .ws-item-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 5px;
-    }
-
-    .ws-item-preview {
-      font-size: 12.5px;
-      color: var(--text-muted);
-      overflow: hidden;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      line-height: 1.4;
-    }
-
-    /* Detail Editor */
-    .quote-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--navy);
-      border-radius: 5px;
-      padding: 14px 16px;
-      margin-bottom: 16px;
-    }
-
-    .quote-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      gap: 8px;
-    }
-
-    .quote-text {
-      font-family: var(--font-serif);
-      font-size: 15px;
-      line-height: 1.6;
-      color: var(--text);
-      white-space: pre-wrap;
-    }
-
-    .form-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .field-group { margin-bottom: 15px; }
-    .field-group label {
-      display: block;
-      font-size: 11.5px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-    }
-
-    .decline-tip {
-      background: var(--ochre-soft);
-      border: 1px solid #E9D2A6;
-      color: #6B4405;
-      border-radius: 5px;
-      padding: 10px 12px;
-      font-size: 12.5px;
-      margin-bottom: 15px;
-    }
-
-    .links-box {
-      border-top: 1px solid var(--border);
-      padding-top: 14px;
-      margin-top: 16px;
-    }
-
-    .link-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 9px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      font-size: 12px;
-      margin: 0 6px 6px 0;
-    }
-
-    .link-chip button {
-      background: none;
-      border: none;
-      cursor: pointer;
-      color: var(--text-muted);
-      font-size: 14px;
-      line-height: 1;
-    }
-
-    /* Import Parser */
-    .import-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 18px;
-    }
-
-    .parsed-card {
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-      background: var(--bg);
-    }
-
-    /* Export Studio */
-    .export-grid {
-      display: grid;
-      grid-template-columns: 310px 1fr;
-      gap: 18px;
-      align-items: start;
-    }
-
-    .letter-paper {
-      background: #FFFFFF;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 36px 42px;
-      box-shadow: var(--shadow-sm);
-      font-family: var(--font-serif);
-      color: #1A1A1A;
-      line-height: 1.65;
-    }
-
-    .letter-paper h2 {
-      font-family: var(--font-serif);
-      font-size: 20px;
-      margin-bottom: 6px;
-      color: #111;
-    }
-
-    .letter-paper h3 {
-      font-family: var(--font-sans);
-      font-size: 13px;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--navy);
-      border-bottom: 1px solid var(--border-strong);
-      padding-bottom: 5px;
-      margin: 24px 0 14px;
-    }
-
-    .letter-block { margin-bottom: 20px; page-break-inside: avoid; }
-    .letter-quote {
-      background: #F6F5F0;
-      border-left: 3px solid var(--navy);
-      padding: 9px 13px;
-      margin: 6px 0 10px;
-      font-style: italic;
-      font-size: 14px;
-    }
-
-    .letter-rev {
-      background: #F3F8F5;
-      border-left: 3px solid var(--sage);
-      padding: 8px 13px;
-      margin-top: 8px;
-      font-size: 13.5px;
-    }
-
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 9px;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(27, 29, 33, 0.45);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 20px;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      max-width: 540px;
-      width: 100%;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
-      overflow: hidden;
-    }
-
-    .modal-head {
-      padding: 15px 18px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .modal-body { padding: 18px; }
-
-    .csp-result {
-      margin-top: 12px;
-      padding: 11px 13px;
-      border-radius: 5px;
-      font-size: 12.5px;
-      display: none;
-    }
-
-    .csp-pass { background: var(--sage-soft); border: 1px solid #B7D9C2; color: var(--sage); display: block; }
-    .csp-fail { background: var(--terra-soft); border: 1px solid #E5B8B8; color: var(--terra); display: block; }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: var(--navy);
-      color: #fff;
-      padding: 10px 15px;
-      border-radius: 6px;
-      font-size: 13px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(8px);
-      transition: all 0.2s;
-      z-index: 120;
-    }
-
-    .toast.show { opacity: 1; transform: translateY(0); }
-
-    /* Responsive */
-    @media (max-width: 1080px) {
-      .meta-strip { grid-template-columns: 1fr 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
-      .war-grid, .workspace-shell, .import-grid, .export-grid { grid-template-columns: 1fr; }
-      .ws-list-card { position: static; max-height: 360px; }
-      .form-grid-4 { grid-template-columns: 1fr 1fr; }
-    }
-
-    @media (max-width: 720px) {
-      .topbar-inner { height: auto; padding: 10px 14px; flex-wrap: wrap; }
-      .matrix-grid { grid-template-columns: 1fr; }
-    }
-
-    /* Print */
-    @media print {
-      body { background: #fff; }
-      header.topbar, .export-controls, .no-print { display: none !important; }
-      main.container { max-width: 100%; padding: 0; }
-      .export-grid { display: block; }
-      .letter-paper { border: none; box-shadow: none; padding: 0; }
-    }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none';">
+  <title>RebuttalOS — Peer-Review Revision Workspace</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<header class="topbar no-print">
-  <div class="topbar-inner">
-    <div class="brand">
-      <div class="brand-mark">R</div>
-      <div class="brand-text">
-        <h1>RebuttalOS</h1>
-        <span>Peer-Review Revision Tracker</span>
+  <!-- Top Navigation Rail -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" title="Go to Start & Guide">
+        <div class="brand-mark">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <line x1="9" y1="7" x2="16" y2="7"/>
+            <line x1="9" y1="11" x2="14" y2="11"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <span class="brand-name">RebuttalOS</span>
+          <span class="brand-tag">Peer-Review Workspace</span>
+        </div>
+      </div>
+
+      <nav class="nav-pills" role="tablist" aria-label="Main navigation">
+        <button class="nav-pill active" data-tab="start" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+          Start
+        </button>
+        <button class="nav-pill" data-tab="overview" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          Overview
+          <span class="nav-badge tabular" id="navCountBadge">0</span>
+        </button>
+        <button class="nav-pill" data-tab="workspace" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Workspace
+        </button>
+        <button class="nav-pill" data-tab="import" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Import
+        </button>
+        <button class="nav-pill" data-tab="export" role="tab">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Export
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-privacy" id="btnPrivacy" title="Verify zero-network browser isolation">
+          <span class="live-dot"></span>
+          Local Only
+        </button>
+        <button class="btn btn-ghost btn-icon" id="btnShortcuts" title="Keyboard Shortcuts (?)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+        </button>
       </div>
     </div>
+  </header>
 
-    <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="warroom">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        War Room
-      </button>
-      <button class="tab-btn" data-tab="workspace">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        Workspace
-      </button>
-      <button class="tab-btn" data-tab="import">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Import Letter
-      </button>
-      <button class="tab-btn" data-tab="export">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        Export Studio
-      </button>
-    </nav>
+  <main class="shell">
 
-    <div class="topbar-actions">
-      <button class="btn btn-shield" id="btnPrivacy">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        Privacy Shield
-      </button>
-      <button class="btn" id="btnOfflineDownload" title="Save standalone HTML file to run offline">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Offline App
-      </button>
-      <button class="btn" id="btnSample" title="Load sample Major Revision">Sample R1</button>
-    </div>
-  </div>
-</header>
-
-<main class="container">
-
-  <!-- VIEW 1: WAR ROOM -->
-  <section id="view-warroom" class="view active">
-    <div class="card meta-strip">
-      <div class="meta-field">
-        <label for="metaTitle">Manuscript Title</label>
-        <input id="metaTitle" type="text" placeholder="Enter manuscript title">
-      </div>
-      <div class="meta-field">
-        <label for="metaJournal">Target Journal</label>
-        <input id="metaJournal" type="text" placeholder="Journal name">
-      </div>
-      <div class="meta-field">
-        <label for="metaId">Manuscript ID</label>
-        <input id="metaId" class="mono" type="text" placeholder="MS-2026-000">
-      </div>
-      <div class="meta-field">
-        <label for="metaRound">Revision Round</label>
-        <input id="metaRound" type="text" placeholder="R1 Major Revision">
-      </div>
-      <div class="meta-field">
-        <label for="metaDue">Revision Due Date</label>
-        <div class="deadline-box">
-          <input id="metaDue" class="mono" type="date" style="width:128px;">
-          <span id="dueBadge" class="countdown-pill countdown-ok">--</span>
+    <!-- ==========================================
+         VIEW 1: START & INTERACTIVE ONBOARDING
+         ========================================== -->
+    <section id="view-start" class="view active">
+      <div class="hero-card">
+        <div class="hero-eyebrow">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Zero Servers &middot; Zero AI &middot; 100% Browser-Local
         </div>
-      </div>
-    </div>
+        <h1 class="hero-title">Turn a messy R1 decision email into a clean, submission-ready response letter.</h1>
+        <p class="hero-sub">
+          Built for PhD students and researchers. Paste your confidential reviewer comments, triage quick fixes vs. heavy analyses on an interactive matrix, link overlapping or contradictory critiques, and export straight to Word, LaTeX, or PDF.
+        </p>
 
-    <div class="kpi-grid" id="kpiGrid"></div>
-
-    <div class="war-grid">
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Effort &times; Impact Matrix</span>
-          <span style="font-size:11.5px; color:var(--text-subtle);">Drag cards across quadrants to reprioritize</span>
+        <div class="hero-cta-row">
+          <button class="btn btn-primary btn-lg" id="btnStartPaste">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+            Paste Decision Letter
+          </button>
+          <button class="btn btn-lg" id="btnStartBlank">
+            Start Blank Project
+          </button>
+          <button class="btn btn-ghost btn-lg" id="btnStartLoadJson">
+            Open .json Backup
+          </button>
+          <button class="btn btn-ghost btn-lg" id="btnStartSample">
+            Preview with Sample Data &rarr;
+          </button>
         </div>
-        <div class="card-body">
-          <div class="matrix-grid" id="matrixGrid"></div>
-        </div>
-      </div>
 
-      <div style="display:flex; flex-direction:column; gap:18px;">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Decision Mix &amp; Reviewer Progress</span>
+        <div id="resumeBanner" class="resume-banner hidden">
+          <div class="resume-info">
+            <span class="pill pill-sage">Saved Draft Found</span>
+            <span id="resumeText"></span>
           </div>
-          <div class="card-body">
-            <div style="font-size:12px; font-weight:600; color:var(--text-muted);">Editorial Decisions</div>
-            <div class="stacked-bar" id="decisionBar"></div>
-            <div class="legend-row" id="decisionLegend" style="margin-bottom:18px;"></div>
-
-            <div style="font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:8px;">Progress by Reviewer (click to filter)</div>
-            <div id="reviewerProgress"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title">Overlaps &amp; Contradictions Radar</span>
-          </div>
-          <div class="card-body" id="radarBox"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- VIEW 2: WORKSPACE -->
-  <section id="view-workspace" class="view">
-    <div class="workspace-shell">
-      <div class="card ws-list-card">
-        <div class="card-header">
-          <span class="card-title">Comments (<span id="wsCount" class="tabular">0</span>)</span>
-          <button class="btn btn-primary btn-sm" id="btnAddComment">+ Add</button>
-        </div>
-        <div class="ws-filters">
-          <input id="wsSearch" class="input" type="search" placeholder="Search comments, responses, or IDs...">
-          <div class="filter-row">
-            <select id="filterReviewer" class="input"><option value="">All Reviewers</option></select>
-            <select id="filterStatus" class="input">
-              <option value="">All Statuses</option>
-              <option value="Pending">Pending</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Drafted">Drafted</option>
-              <option value="Verified">Verified in Manuscript</option>
-            </select>
-          </div>
-          <div class="filter-row">
-            <select id="filterDecision" class="input">
-              <option value="">All Decisions</option>
-              <option value="Made">Made</option>
-              <option value="Made in Part">Made in Part</option>
-              <option value="Respectfully Declined">Respectfully Declined</option>
-            </select>
-            <select id="filterQuad" class="input">
-              <option value="">All Quadrants</option>
-              <option value="Quick Win">Quick Win</option>
-              <option value="Heavy Lift">Heavy Lift</option>
-              <option value="Clarification">Clarification</option>
-              <option value="Polite Pushback">Polite Pushback</option>
-            </select>
-          </div>
-        </div>
-        <div class="ws-list" id="wsList"></div>
-      </div>
-
-      <div class="card" id="wsDetailCard">
-        <div class="card-body" id="wsDetail"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- VIEW 3: IMPORT LETTER -->
-  <section id="view-import" class="view">
-    <div class="import-grid">
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Paste Raw Decision Email</span>
-          <button class="btn btn-sm" id="btnLoadSampleRaw">Insert Sample Email</button>
-        </div>
-        <div class="card-body">
-          <p style="font-size:12.5px; color:var(--text-muted); margin-bottom:10px;">
-            Paste the decision letter verbatim. Headings like <span class="mono">Editor:</span>, <span class="mono">Reviewer 1:</span>, <span class="mono">Reviewer #2</span>, or <span class="mono">Referee 3</span> are auto-detected along with numbered items.
-          </p>
-          <textarea id="rawLetterInput" class="input" rows="16" placeholder="Editor:&#10;1. Please tighten the abstract...&#10;&#10;Reviewer 1:&#10;1. The sample selection criteria need clarification..."></textarea>
-          <div style="display:flex; gap:8px; margin-top:12px;">
-            <button class="btn btn-primary" id="btnParseLetter">Parse Comments</button>
-            <button class="btn" id="btnClearRaw">Clear</button>
+          <div class="resume-actions">
+            <button class="btn btn-primary btn-sm" id="btnResumeOpen">Continue Working</button>
+            <button class="btn btn-danger btn-sm" id="btnResumeClear">Reset Workspace</button>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-header">
-          <span class="card-title">Parsed Preview (<span id="parsedCount" class="tabular">0</span>)</span>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-sm" id="btnImportAppend" disabled>Append to Workspace</button>
-            <button class="btn btn-primary btn-sm" id="btnImportReplace" disabled>Replace Workspace</button>
+      <div class="section-label">How It Works &mdash; 4-Step Workflow</div>
+      <div class="steps-grid">
+        <div class="step-card" data-goto="import">
+          <div class="step-num">01</div>
+          <h3>Paste &amp; Auto-Split</h3>
+          <p>Drop in raw emails from the Editor and Reviewers 1&ndash;3. Headings and numbered points are parsed into locked, verbatim comment cards so nothing gets missed.</p>
+          <span class="step-link">Open Import Parser &rarr;</span>
+        </div>
+        <div class="step-card" data-goto="overview">
+          <div class="step-num">02</div>
+          <h3>Triage on the 2&times;2 Matrix</h3>
+          <p>Drag comments across <em>Quick Wins</em>, <em>Heavy Lifts</em>, <em>Clarifications</em>, and <em>Polite Pushback</em>. Knock out easy fixes first and budget time for major analyses.</p>
+          <span class="step-link">View Overview &rarr;</span>
+        </div>
+        <div class="step-card" data-goto="workspace">
+          <div class="step-num">03</div>
+          <h3>Draft, Split &amp; Cross-Link</h3>
+          <p>Split multi-part paragraphs into atomic <code>a/b</code> items, record exact manuscript line numbers, and link overlapping or contradictory reviewer demands.</p>
+          <span class="step-link">Open Workspace &rarr;</span>
+        </div>
+        <div class="step-card" data-goto="export">
+          <div class="step-num">04</div>
+          <h3>Compile &amp; Export</h3>
+          <p>Generate a formatted point-by-point response letter in <strong>Word (.doc)</strong>, <strong>Overleaf LaTeX (.tex)</strong>, <strong>Markdown</strong>, or <strong>Print/PDF</strong>, plus a <code>.json</code> file for co-authors.</p>
+          <span class="step-link">Open Export Studio &rarr;</span>
+        </div>
+      </div>
+
+      <div class="trust-strip">
+        <div class="trust-item">
+          <strong>Strict Confidentiality</strong>
+          <span>Enforces <code>connect-src 'none'</code> in your browser. Zero outbound data requests.</span>
+        </div>
+        <div class="trust-item">
+          <strong>No AI Writing Your Science</strong>
+          <span>Pure workflow discipline&mdash;you write every response and keep full academic ownership.</span>
+        </div>
+        <div class="trust-item">
+          <strong>Runs Completely Offline</strong>
+          <span>All drafts auto-save in your browser&rsquo;s local storage. Works even with Wi-Fi off.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         VIEW 2: OVERVIEW (WAR ROOM)
+         ========================================== -->
+    <section id="view-overview" class="view">
+      <div id="overviewEmpty" class="empty-state hidden">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        </div>
+        <h2>Your Revision Overview is Empty</h2>
+        <p>Import a decision letter or add your first reviewer comment to unlock the progress dashboard and interactive 2&times;2 priority matrix.</p>
+        <div class="empty-actions">
+          <button class="btn btn-primary" data-goto="import">Paste Decision Letter</button>
+          <button class="btn" id="btnOverviewAddFirst">Add First Comment</button>
+          <button class="btn btn-ghost" id="btnOverviewSample">Load Sample R1</button>
+        </div>
+      </div>
+
+      <div id="overviewContent">
+        <div class="surface meta-bar">
+          <div class="meta-cell meta-wide">
+            <label for="metaTitle">Manuscript Title</label>
+            <input id="metaTitle" type="text" placeholder="Untitled Manuscript (click to edit)">
+          </div>
+          <div class="meta-cell">
+            <label for="metaJournal">Journal</label>
+            <input id="metaJournal" type="text" placeholder="e.g. Nature Communications">
+          </div>
+          <div class="meta-cell">
+            <label for="metaId">Manuscript ID</label>
+            <input id="metaId" class="mono" type="text" placeholder="MS-2026-001">
+          </div>
+          <div class="meta-cell">
+            <label for="metaRound">Round</label>
+            <input id="metaRound" type="text" placeholder="R1 Major Revision">
+          </div>
+          <div class="meta-cell">
+            <label for="metaDue">Due Date</label>
+            <div class="due-wrap">
+              <input id="metaDue" class="mono" type="date">
+              <span id="dueBadge" class="pill pill-slate">--</span>
+            </div>
           </div>
         </div>
-        <div class="card-body" id="parsedPreview">
-          <p style="color:var(--text-subtle); font-size:13px;">Parsed comment cards will appear here for review before importing.</p>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- VIEW 4: EXPORT STUDIO -->
-  <section id="view-export" class="view">
-    <div class="export-grid">
-      <div class="card export-controls no-print">
-        <div class="card-header">
-          <span class="card-title">Export &amp; Backup</span>
-        </div>
-        <div class="card-body">
-          <div style="font-size:11.5px; font-weight:600; text-transform:uppercase; color:var(--text-subtle); margin-bottom:8px;">Letter Options</div>
-          <label class="check-row"><input type="checkbox" id="optCover" checked> Include Editor Cover Note</label>
-          <label class="check-row"><input type="checkbox" id="optSummary" checked> Include Revision Summary Table</label>
-          <label class="check-row"><input type="checkbox" id="optQuotes" checked> Include Verbatim Reviewer Quotes</label>
-          <label class="check-row"><input type="checkbox" id="optChanges" checked> Include Quoted Manuscript Revisions</label>
+        <div class="kpi-row" id="kpiRow"></div>
 
-          <div class="field-group" style="margin-top:12px;">
-            <label for="optCoverText">Opening Note to Editor</label>
-            <textarea id="optCoverText" class="input" rows="4"></textarea>
+        <div class="overview-grid">
+          <div class="surface">
+            <div class="surface-head">
+              <div>
+                <h2 class="surface-title">Effort &times; Impact Matrix</h2>
+                <p class="surface-sub">Drag any comment card to reprioritize; click a card to open in Workspace</p>
+              </div>
+              <button class="btn btn-sm" id="btnResetProject" title="Clear all comments and start fresh">Clear All</button>
+            </div>
+            <div class="surface-body">
+              <div class="matrix-grid" id="matrixGrid"></div>
+            </div>
           </div>
 
-          <div style="display:flex; flex-direction:column; gap:8px; margin-top:14px;">
-            <button class="btn btn-primary" id="btnExportDoc">Download Word (.doc)</button>
-            <button class="btn" id="btnExportTex">Download LaTeX (.tex)</button>
-            <button class="btn" id="btnExportMd">Download Markdown (.md)</button>
-            <button class="btn" id="btnExportPrint">Print / Save as PDF</button>
-          </div>
+          <div class="side-stack">
+            <div class="surface">
+              <div class="surface-head">
+                <h2 class="surface-title">Decision Mix &amp; Reviewer Progress</h2>
+              </div>
+              <div class="surface-body">
+                <div class="mini-label">Editorial Outcomes</div>
+                <div class="stacked-bar" id="decisionBar"></div>
+                <div class="legend-row" id="decisionLegend"></div>
 
-          <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;">
+                <div class="mini-label" style="margin-top:20px;">By Reviewer (click row to filter)</div>
+                <div id="reviewerProgress"></div>
+              </div>
+            </div>
 
-          <div style="font-size:11.5px; font-weight:600; text-transform:uppercase; color:var(--text-subtle); margin-bottom:8px;">Team Sync (.json Backup)</div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn" style="flex:1;" id="btnExportJson">Save .json</button>
-            <button class="btn" style="flex:1;" id="btnImportJsonTrigger">Load .json</button>
-            <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none;">
+            <div class="surface">
+              <div class="surface-head">
+                <h2 class="surface-title">Overlaps &amp; Contradictions</h2>
+              </div>
+              <div class="surface-body" id="radarBox"></div>
+            </div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="letter-paper" id="letterPreview"></div>
-    </div>
-  </section>
+    <!-- ==========================================
+         VIEW 3: WORKSPACE (MASTER-DETAIL)
+         ========================================== -->
+    <section id="view-workspace" class="view">
+      <div class="workspace-grid">
+        <aside class="surface ws-sidebar">
+          <div class="surface-head">
+            <h2 class="surface-title">Comments <span class="count-chip tabular" id="wsCount">0</span></h2>
+            <button class="btn btn-primary btn-sm" id="btnAddComment">+ New</button>
+          </div>
+          <div class="ws-controls">
+            <div class="search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input id="wsSearch" class="input search-input" type="search" placeholder="Search (press /)">
+            </div>
+            <div class="filter-grid">
+              <select id="filterReviewer" class="input"><option value="">All Reviewers</option></select>
+              <select id="filterStatus" class="input">
+                <option value="">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Drafted">Drafted</option>
+                <option value="Verified">Verified</option>
+              </select>
+              <select id="filterDecision" class="input">
+                <option value="">All Decisions</option>
+                <option value="Made">Made</option>
+                <option value="Made in Part">Made in Part</option>
+                <option value="Respectfully Declined">Declined</option>
+              </select>
+              <select id="filterQuad" class="input">
+                <option value="">All Quadrants</option>
+                <option value="Quick Win">Quick Win</option>
+                <option value="Heavy Lift">Heavy Lift</option>
+                <option value="Clarification">Clarification</option>
+                <option value="Polite Pushback">Polite Pushback</option>
+              </select>
+            </div>
+          </div>
+          <div class="ws-list" id="wsList"></div>
+        </aside>
 
-</main>
-
-<!-- PRIVACY SHIELD MODAL -->
-<div class="modal-backdrop no-print" id="privacyModal">
-  <div class="modal">
-    <div class="modal-head">
-      <strong style="font-size:14.5px;">Verifiable Privacy Shield</strong>
-      <button class="btn btn-sm" id="btnClosePrivacy">Close</button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px; color:var(--text-muted); margin-bottom:12px;">
-        Peer-review reports are confidential. RebuttalOS is built as a single static HTML file with <strong>zero servers, zero databases, zero analytics, and zero AI APIs</strong>.
-      </p>
-      <ul style="font-size:12.5px; color:var(--text); padding-left:18px; margin-bottom:14px; display:flex; flex-direction:column; gap:6px;">
-        <li><strong>Strict CSP Lock:</strong> This page ships with <span class="mono">connect-src 'none'</span>, instructing your browser to block all outbound network requests.</li>
-        <li><strong>Local Storage Only:</strong> Your drafts stay exclusively in your browser's <span class="mono">localStorage</span> on this device.</li>
-        <li><strong>Zero External Assets:</strong> Uses native system fonts and inline SVG icons—zero CDN requests.</li>
-      </ul>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn btn-primary" id="btnRunCspTest">Run Network Isolation Test</button>
-        <button class="btn" id="btnModalOffline">Download Offline HTML</button>
-      </div>
-      <div id="cspResult" class="csp-result"></div>
-    </div>
-  </div>
-</div>
-
-<div class="toast no-print" id="toast"></div>
-
-<script>
-(function () {
-  'use strict';
-
-  const STORAGE_KEY = 'rebuttalos_state_v2';
-  const QUADRANTS = [
-    { key: 'Quick Win', sub: 'Low Effort · High Impact' },
-    { key: 'Heavy Lift', sub: 'High Effort · High Impact' },
-    { key: 'Clarification', sub: 'Low Effort · Textual Fix' },
-    { key: 'Polite Pushback', sub: 'Evidence-Based Rebuttal' }
-  ];
-
-  function futureDate(days) {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    return d.toISOString().slice(0, 10);
-  }
-
-  function createSampleState() {
-    return {
-      meta: {
-        title: 'Evaluating Adaptive Governance Trade-offs in Multi-Basin Resource Systems',
-        journal: 'Environmental Research Letters',
-        msId: 'ERL-2026-1048.R1',
-        round: 'R1 Major Revision',
-        dueDate: futureDate(18),
-        coverNote: 'We sincerely thank the Editor and both Reviewers for their constructive, detailed evaluation of our manuscript. We have thoroughly revised the methodology, expanded our sensitivity analysis, and clarified all points raised below.'
-      },
-      selectedId: 'R1.1',
-      comments: [
-        {
-          id: 'E.1',
-          reviewer: 'Editor',
-          originalText: 'Both reviewers find the comparative framework promising, but major revisions are required before publication. In particular, please reconcile the reviewers\' differing views on Section 3 length and ensure all sensitivity assumptions are reported transparently.',
-          status: 'Drafted',
-          decision: 'Made',
-          quadrant: 'Clarification',
-          owner: 'Lead Author',
-          response: 'We appreciate the clear editorial guidance. We have retained the core methodological equations in Section 3 while moving secondary derivation tables to Supplementary Material S2, addressing both reviewers\' preferences without sacrificing reproducibility.',
-          manuscriptChange: 'Moved derivation Tables S2.1–S2.3 to Supplementary Information and added a concise summary workflow diagram (Figure 2).',
-          location: 'Section 3, pp. 7–9, Lines 184–212',
-          links: [{ targetId: 'R1.3', type: 'Contradiction' }, { targetId: 'R2.2', type: 'Contradiction' }]
-        },
-        {
-          id: 'R1.1',
-          reviewer: 'Reviewer 1',
-          originalText: 'The calibration window (2010–2018) excludes the recent multi-year drought anomalies. Have the authors tested whether parameter stability holds under out-of-sample dry regimes? Without an out-of-sample stress test, the policy conclusions appear overstated.',
-          status: 'In Progress',
-          decision: 'Made',
-          quadrant: 'Heavy Lift',
-          owner: 'Lead Author',
-          response: 'We agree that out-of-sample validation under recent dry anomalies is essential. We have now conducted a split-sample stress test holding out 2019–2023 and report Nash–Sutcliffe and reliability metrics across both wet and dry periods.',
-          manuscriptChange: 'Added Section 4.3 ("Out-of-Sample Drought Stress Test") and Figure 5 comparing full-record vs. dry-regime parameter stability.',
-          location: 'Section 4.3, pp. 13–14, Lines 342–378',
-          links: [{ targetId: 'R2.1', type: 'Overlap' }]
-        },
-        {
-          id: 'R1.2',
-          reviewer: 'Reviewer 1',
-          originalText: 'Figure 3 axis labels are slightly crowded and units for storage deficit should be standardized to MCM throughout the text and tables.',
-          status: 'Verified',
-          decision: 'Made',
-          quadrant: 'Quick Win',
-          owner: 'Co-Author A',
-          response: 'Thank you for catching this inconsistency. We regenerated Figure 3 at 600 DPI with cleaner tick spacing and standardized all volume units to million cubic meters (MCM) across the manuscript and tables.',
-          manuscriptChange: 'Updated Figure 3 labels and standardized all storage deficit units to MCM.',
-          location: 'Figure 3 & Tables 1–2, pp. 10–12',
-          links: []
-        },
-        {
-          id: 'R1.3',
-          reviewer: 'Reviewer 1',
-          originalText: 'Section 3 would benefit from an expanded step-by-step explanation of the institutional coding rubric used for stakeholder interviews.',
-          status: 'Verified',
-          decision: 'Made',
-          quadrant: 'Clarification',
-          owner: 'Co-Author B',
-          response: 'We added a clear paragraph summarizing the two-stage deductive/inductive coding rubric in Section 3.2 and included the complete codebook in Supplementary Table S1.',
-          manuscriptChange: 'Added coding protocol summary paragraph in Section 3.2 and full codebook in Table S1.',
-          location: 'Section 3.2, p. 8, Lines 215–231',
-          links: [{ targetId: 'E.1', type: 'Contradiction' }, { targetId: 'R2.2', type: 'Contradiction' }]
-        },
-        {
-          id: 'R2.1',
-          reviewer: 'Reviewer 2',
-          originalText: 'How sensitive are the Pareto trade-off curves to non-stationary hydroclimatic inputs post-2018? A brief robustness check would strengthen the claims considerably.',
-          status: 'In Progress',
-          decision: 'Made',
-          quadrant: 'Heavy Lift',
-          owner: 'Lead Author',
-          response: 'As detailed in our response to R1.1, we performed an out-of-sample stress test using post-2018 dry-regime inflows and verified that the dominant trade-off frontier shifts by less than 6% under adaptive operating rules.',
-          manuscriptChange: 'Cross-referenced Section 4.3 and added sensitivity envelope shading to Figure 5.',
-          location: 'Section 4.3, p. 14, Lines 360–378',
-          links: [{ targetId: 'R1.1', type: 'Overlap' }]
-        },
-        {
-          id: 'R2.2',
-          reviewer: 'Reviewer 2',
-          originalText: 'Section 3 is overly dense and slows the narrative. Consider trimming methodological details by at least 30% so readers reach the empirical findings faster.',
-          status: 'Drafted',
-          decision: 'Made in Part',
-          quadrant: 'Clarification',
-          owner: 'Lead Author',
-          response: 'We streamlined Section 3 by 22% by relocating auxiliary parameter tables to Supplementary Material S2 while preserving the concise coding protocol requested by Reviewer 1.',
-          manuscriptChange: 'Condensed Section 3 prose by ~340 words and relocated Tables S2.1–S2.3 to Supplementary Information.',
-          location: 'Section 3, pp. 7–9, Lines 175–235',
-          links: [{ targetId: 'E.1', type: 'Contradiction' }, { targetId: 'R1.3', type: 'Contradiction' }]
-        },
-        {
-          id: 'R2.3',
-          reviewer: 'Reviewer 2',
-          originalText: 'Why did the authors not replace the multi-objective optimization with a single-objective economic cost-benefit model? That would simplify the policy message.',
-          status: 'Pending',
-          decision: 'Respectfully Declined',
-          quadrant: 'Polite Pushback',
-          owner: 'Lead Author',
-          response: 'We respectfully retain the multi-objective formulation because monetizing ecological flow thresholds and smallholder equity into a single dollar metric obscures irreducible trade-offs central to our research question. We have added a brief justification citing prior nexus governance literature.',
-          manuscriptChange: 'Added two sentences in Section 2.3 explaining why Pareto multi-objective evaluation is preferred over single-metric cost-benefit aggregation.',
-          location: 'Section 2.3, p. 5, Lines 128–137',
-          links: []
-        }
-      ]
-    };
-  }
-
-  let state = loadState();
-  let quoteUnlocked = false;
-  let parsedDrafts = [];
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed && Array.isArray(parsed.comments)) return parsed;
-      }
-    } catch (e) {}
-    return createSampleState();
-  }
-
-  function saveState() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {}
-  }
-
-  function toast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove('show'), 2600);
-  }
-
-  function escHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
-
-  function escLatex(str) {
-    return String(str || '')
-      .replace(/\\/g, '\\textbackslash{}')
-      .replace(/([&%$#_{}])/g, '\\$1')
-      .replace(/~/g, '\\textasciitilde{}')
-      .replace(/\^/g, '\\textasciicircum{}');
-  }
-
-  function statusPill(status) {
-    if (status === 'Verified') return '<span class="pill pill-sage">Verified</span>';
-    if (status === 'Drafted') return '<span class="pill pill-navy">Drafted</span>';
-    if (status === 'In Progress') return '<span class="pill pill-ochre">In Progress</span>';
-    return '<span class="pill pill-terra">Pending</span>';
-  }
-
-  function decisionPill(dec) {
-    if (dec === 'Made') return '<span class="pill pill-sage">Made</span>';
-    if (dec === 'Made in Part') return '<span class="pill pill-ochre">Made in Part</span>';
-    return '<span class="pill pill-terra">Respectfully Declined</span>';
-  }
-
-  function getReviewers() {
-    const set = new Set();
-    state.comments.forEach(c => set.add(c.reviewer || 'Reviewer'));
-    return Array.from(set);
-  }
-
-  /* Navigation */
-  function switchTab(tabName) {
-    document.querySelectorAll('.tab-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.tab === tabName);
-    });
-    document.querySelectorAll('.view').forEach(v => {
-      v.classList.toggle('active', v.id === 'view-' + tabName);
-    });
-    if (tabName === 'warroom') renderWarRoom();
-    if (tabName === 'workspace') renderWorkspace();
-    if (tabName === 'export') renderExportPreview();
-  }
-
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  /* Meta Strip Binding */
-  function bindMeta() {
-    const map = [
-      ['metaTitle', 'title'],
-      ['metaJournal', 'journal'],
-      ['metaId', 'msId'],
-      ['metaRound', 'round'],
-      ['metaDue', 'dueDate']
-    ];
-    map.forEach(([elId, key]) => {
-      const el = document.getElementById(elId);
-      el.value = state.meta[key] || '';
-      el.oninput = () => {
-        state.meta[key] = el.value;
-        saveState();
-        if (key === 'dueDate') updateDueBadge();
-      };
-    });
-    document.getElementById('optCoverText').value = state.meta.coverNote || '';
-    updateDueBadge();
-  }
-
-  function updateDueBadge() {
-    const badge = document.getElementById('dueBadge');
-    const val = state.meta.dueDate;
-    if (!val) {
-      badge.textContent = 'No date';
-      badge.className = 'countdown-pill countdown-ok';
-      return;
-    }
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const due = new Date(val + 'T00:00:00');
-    if (isNaN(due.getTime())) {
-      badge.textContent = '--';
-      return;
-    }
-    const diff = Math.round((due - today) / 86400000);
-    if (diff < 0) {
-      badge.textContent = Math.abs(diff) + 'd overdue';
-      badge.className = 'countdown-pill countdown-over';
-    } else if (diff === 0) {
-      badge.textContent = 'Due today';
-      badge.className = 'countdown-pill countdown-warn';
-    } else if (diff <= 5) {
-      badge.textContent = diff + 'd left';
-      badge.className = 'countdown-pill countdown-warn';
-    } else {
-      badge.textContent = diff + 'd left';
-      badge.className = 'countdown-pill countdown-ok';
-    }
-  }
-
-  /* WAR ROOM RENDER */
-  function renderWarRoom() {
-    bindMeta();
-    const total = state.comments.length;
-    const verified = state.comments.filter(c => c.status === 'Verified').length;
-    const drafted = state.comments.filter(c => c.status === 'Drafted').length;
-    const inProg = state.comments.filter(c => c.status === 'In Progress').length;
-    const pending = state.comments.filter(c => c.status === 'Pending').length;
-    const pct = total ? Math.round((verified / total) * 100) : 0;
-
-    const made = state.comments.filter(c => c.decision === 'Made').length;
-    const partial = state.comments.filter(c => c.decision === 'Made in Part').length;
-    const declined = state.comments.filter(c => c.decision === 'Respectfully Declined').length;
-
-    const linkPairs = collectUniqueLinks();
-    const conflicts = linkPairs.filter(p => p.type === 'Contradiction').length;
-
-    const r = 20, circ = 2 * Math.PI * r;
-    const offset = circ * (1 - pct / 100);
-
-    document.getElementById('kpiGrid').innerHTML = `
-      <div class="card kpi-card">
-        <div>
-          <div class="kpi-label">Manuscript Readiness</div>
-          <div class="kpi-val tabular" style="color:var(--navy);">${pct}%</div>
-          <div class="kpi-sub tabular">${verified} of ${total} verified</div>
-        </div>
-        <svg width="50" height="50" viewBox="0 0 50 50">
-          <circle cx="25" cy="25" r="${r}" fill="none" stroke="#E2E0D8" stroke-width="5"/>
-          <circle cx="25" cy="25" r="${r}" fill="none" stroke="#1D3557" stroke-width="5"
-            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
-            stroke-linecap="round" transform="rotate(-90 25 25)"/>
-        </svg>
-      </div>
-      <div class="card kpi-card">
-        <div>
-          <div class="kpi-label">Total Comments</div>
-          <div class="kpi-val tabular">${total}</div>
-          <div class="kpi-sub">${getReviewers().length} reviewer groups</div>
+        <div class="surface ws-editor-card">
+          <div id="wsDetail" class="ws-detail-body"></div>
         </div>
       </div>
-      <div class="card kpi-card">
-        <div>
-          <div class="kpi-label">Open Queue</div>
-          <div class="kpi-val tabular" style="color:var(--ochre);">${pending + inProg}</div>
-          <div class="kpi-sub tabular">${pending} pending · ${inProg} active</div>
-        </div>
-      </div>
-      <div class="card kpi-card">
-        <div>
-          <div class="kpi-label">Ready for Review</div>
-          <div class="kpi-val tabular" style="color:var(--sage);">${drafted + verified}</div>
-          <div class="kpi-sub tabular">${drafted} drafted · ${verified} verified</div>
-        </div>
-      </div>
-      <div class="card kpi-card">
-        <div>
-          <div class="kpi-label">Cross-Reviewer Links</div>
-          <div class="kpi-val tabular" style="color:${conflicts ? 'var(--terra)' : 'var(--navy)'};">${linkPairs.length}</div>
-          <div class="kpi-sub tabular">${conflicts} contradiction${conflicts === 1 ? '' : 's'} flagged</div>
-        </div>
-      </div>
-    `;
+    </section>
 
-    // Decision Bar
-    const mPct = total ? (made / total) * 100 : 0;
-    const pPct = total ? (partial / total) * 100 : 0;
-    const dPct = total ? (declined / total) * 100 : 0;
-    document.getElementById('decisionBar').innerHTML = `
-      <div class="stack-seg" style="width:${mPct}%; background:var(--sage);"></div>
-      <div class="stack-seg" style="width:${pPct}%; background:var(--ochre);"></div>
-      <div class="stack-seg" style="width:${dPct}%; background:var(--terra);"></div>
-    `;
-    document.getElementById('decisionLegend').innerHTML = `
-      <span class="legend-item"><span class="dot" style="background:var(--sage);"></span>Made (${made})</span>
-      <span class="legend-item"><span class="dot" style="background:var(--ochre);"></span>Made in Part (${partial})</span>
-      <span class="legend-item"><span class="dot" style="background:var(--terra);"></span>Declined (${declined})</span>
-    `;
-
-    // Reviewer Progress
-    const revHtml = getReviewers().map(rev => {
-      const list = state.comments.filter(c => c.reviewer === rev);
-      const done = list.filter(c => c.status === 'Verified' || c.status === 'Drafted').length;
-      const w = list.length ? Math.round((done / list.length) * 100) : 0;
-      return `
-        <div class="reviewer-row" data-rev="${escHtml(rev)}">
-          <strong style="font-size:12.5px;">${escHtml(rev)}</strong>
-          <div class="rev-bar-track"><div class="rev-bar-fill" style="width:${w}%;"></div></div>
-          <span class="mono tabular" style="font-size:11.5px; color:var(--text-muted); text-align:right;">${done}/${list.length} (${w}%)</span>
-        </div>
-      `;
-    }).join('');
-    const revContainer = document.getElementById('reviewerProgress');
-    revContainer.innerHTML = revHtml || '<p style="font-size:12.5px; color:var(--text-subtle);">No comments loaded.</p>';
-    revContainer.querySelectorAll('.reviewer-row').forEach(row => {
-      row.onclick = () => {
-        document.getElementById('filterReviewer').value = row.dataset.rev;
-        switchTab('workspace');
-      };
-    });
-
-    // 2x2 Matrix
-    const matrixEl = document.getElementById('matrixGrid');
-    matrixEl.innerHTML = QUADRANTS.map(q => {
-      const items = state.comments.filter(c => c.quadrant === q.key);
-      return `
-        <div class="quadrant" data-quad="${q.key}">
-          <div class="quad-head">
+    <!-- ==========================================
+         VIEW 4: IMPORT DECISION LETTER
+         ========================================== -->
+    <section id="view-import" class="view">
+      <div class="import-grid">
+        <div class="surface">
+          <div class="surface-head">
             <div>
-              <div class="quad-title">${q.key}</div>
-              <div class="quad-sub">${q.sub}</div>
+              <h2 class="surface-title">1. Paste Raw Decision Email</h2>
+              <p class="surface-sub">Detects Editor, Reviewer 1, Reviewer #2, Referee 3, and numbered/bulleted items</p>
             </div>
-            <span class="quad-count tabular">${items.length}</span>
+            <button class="btn btn-sm" id="btnSampleEmail">Insert Sample Email</button>
           </div>
-          <div class="quad-items">
-            ${items.map(c => `
-              <div class="q-chip" draggable="true" data-id="${escHtml(c.id)}">
-                <span class="id-badge">${escHtml(c.id)}</span>
-                <div class="q-chip-text">${escHtml(c.originalText)}</div>
-              </div>
-            `).join('') || '<div style="font-size:11.5px; color:var(--text-subtle); padding:6px 0;">Drop comment here</div>'}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    matrixEl.querySelectorAll('.q-chip').forEach(chip => {
-      chip.addEventListener('dragstart', e => {
-        e.dataTransfer.setData('text/plain', chip.dataset.id);
-      });
-      chip.addEventListener('click', () => {
-        state.selectedId = chip.dataset.id;
-        switchTab('workspace');
-      });
-    });
-
-    matrixEl.querySelectorAll('.quadrant').forEach(zone => {
-      zone.addEventListener('dragover', e => {
-        e.preventDefault();
-        zone.classList.add('drag-over');
-      });
-      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-      zone.addEventListener('drop', e => {
-        e.preventDefault();
-        zone.classList.remove('drag-over');
-        const id = e.dataTransfer.getData('text/plain');
-        const item = state.comments.find(c => c.id === id);
-        if (item && item.quadrant !== zone.dataset.quad) {
-          item.quadrant = zone.dataset.quad;
-          saveState();
-          renderWarRoom();
-          toast('Moved ' + id + ' to ' + zone.dataset.quad);
-        }
-      });
-    });
-
-    // Radar
-    const radarEl = document.getElementById('radarBox');
-    if (!linkPairs.length) {
-      radarEl.innerHTML = '<p style="font-size:12.5px; color:var(--text-subtle);">No overlapping or contradictory comments linked yet. Link comments in the Workspace tab.</p>';
-    } else {
-      radarEl.innerHTML = linkPairs.map(p => `
-        <div class="radar-item" data-jump="${escHtml(p.a)}">
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="id-badge">${escHtml(p.a)}</span>
-            <span style="color:var(--text-subtle);">&harr;</span>
-            <span class="id-badge">${escHtml(p.b)}</span>
-          </div>
-          <span class="pill ${p.type === 'Contradiction' ? 'pill-terra' : 'pill-navy'}">${escHtml(p.type)}</span>
-        </div>
-      `).join('');
-      radarEl.querySelectorAll('.radar-item').forEach(el => {
-        el.onclick = () => {
-          state.selectedId = el.dataset.jump;
-          switchTab('workspace');
-        };
-      });
-    }
-  }
-
-  function collectUniqueLinks() {
-    const seen = new Set();
-    const out = [];
-    state.comments.forEach(c => {
-      (c.links || []).forEach(l => {
-        const pair = [c.id, l.targetId].sort().join('|');
-        if (!seen.has(pair)) {
-          seen.add(pair);
-          out.push({ a: c.id, b: l.targetId, type: l.type });
-        }
-      });
-    });
-    return out;
-  }
-
-  /* WORKSPACE RENDER */
-  function syncReviewerFilter() {
-    const sel = document.getElementById('filterReviewer');
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">All Reviewers</option>' +
-      getReviewers().map(r => `<option value="${escHtml(r)}">${escHtml(r)}</option>`).join('');
-    sel.value = cur;
-  }
-
-  function getFilteredComments() {
-    const q = (document.getElementById('wsSearch').value || '').toLowerCase();
-    const rev = document.getElementById('filterReviewer').value;
-    const st = document.getElementById('filterStatus').value;
-    const dec = document.getElementById('filterDecision').value;
-    const quad = document.getElementById('filterQuad').value;
-
-    return state.comments.filter(c => {
-      if (rev && c.reviewer !== rev) return false;
-      if (st && c.status !== st) return false;
-      if (dec && c.decision !== dec) return false;
-      if (quad && c.quadrant !== quad) return false;
-      if (q) {
-        const hay = (c.id + ' ' + c.reviewer + ' ' + c.originalText + ' ' + c.response + ' ' + c.location).toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }
-
-  function renderWorkspace() {
-    syncReviewerFilter();
-    const filtered = getFilteredComments();
-    document.getElementById('wsCount').textContent = filtered.length;
-
-    const listEl = document.getElementById('wsList');
-    if (!filtered.length) {
-      listEl.innerHTML = '<div style="padding:18px; color:var(--text-subtle); font-size:13px;">No comments match the current filters.</div>';
-    } else {
-      if (!filtered.some(c => c.id === state.selectedId)) {
-        state.selectedId = filtered[0].id;
-      }
-      listEl.innerHTML = filtered.map(c => {
-        const hasConflict = (c.links || []).some(l => l.type === 'Contradiction');
-        return `
-          <div class="ws-item ${c.id === state.selectedId ? 'selected' : ''}" data-id="${escHtml(c.id)}">
-            <div class="ws-item-top">
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="id-badge">${escHtml(c.id)}</span>
-                <span style="font-size:11.5px; color:var(--text-muted);">${escHtml(c.reviewer)}</span>
-                ${hasConflict ? '<span class="pill pill-terra" style="padding:1px 6px; font-size:10px;">Conflict</span>' : ''}
-              </div>
-              ${statusPill(c.status)}
+          <div class="surface-body">
+            <textarea id="rawLetterInput" class="input code-textarea" rows="17" placeholder="Editor:&#10;1. Please ensure all supplementary tables are cited in the text...&#10;&#10;Reviewer 1:&#10;1. The calibration period should be tested against recent dry years...&#10;2. Standardize units across Figure 3 and Table 1..."></textarea>
+            <div class="btn-row" style="margin-top:12px;">
+              <button class="btn btn-primary" id="btnParseLetter">Parse Into Cards</button>
+              <button class="btn" id="btnClearRaw">Clear Text</button>
             </div>
-            <div class="ws-item-preview">${escHtml(c.originalText)}</div>
-          </div>
-        `;
-      }).join('');
-
-      listEl.querySelectorAll('.ws-item').forEach(el => {
-        el.onclick = () => {
-          state.selectedId = el.dataset.id;
-          quoteUnlocked = false;
-          renderWorkspace();
-        };
-      });
-    }
-    renderDetail();
-  }
-
-  function renderDetail() {
-    const detail = document.getElementById('wsDetail');
-    const c = state.comments.find(x => x.id === state.selectedId);
-    if (!c) {
-      detail.innerHTML = '<p style="color:var(--text-subtle); padding:20px 0;">Select a comment on the left or click <strong>+ Add</strong> to create one.</p>';
-      return;
-    }
-
-    const otherComments = state.comments.filter(x => x.id !== c.id);
-
-    detail.innerHTML = `
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="id-badge" style="font-size:13px; padding:3px 9px;">${escHtml(c.id)}</span>
-          <input id="edReviewer" class="input" value="${escHtml(c.reviewer)}" style="width:140px; font-weight:600; padding:4px 8px;">
-          ${decisionPill(c.decision)}
-        </div>
-        <div style="display:flex; gap:6px;">
-          <button class="btn btn-sm" id="btnAtomicSplit" title="Split multi-part comment into a/b sub-comments">Atomic Split (a/b)</button>
-          <button class="btn btn-danger btn-sm" id="btnDeleteComment">Delete</button>
-        </div>
-      </div>
-
-      <div class="quote-box">
-        <div class="quote-head">
-          <span style="font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted);">
-            Verbatim Reviewer Comment (${quoteUnlocked ? 'Unlocked' : 'Locked'})
-          </span>
-          <button class="btn btn-sm" id="btnToggleLock">${quoteUnlocked ? 'Lock Quote' : 'Unlock to Edit'}</button>
-        </div>
-        ${quoteUnlocked
-          ? `<textarea id="edOriginal" class="input serif" rows="4" style="font-size:14.5px;">${escHtml(c.originalText)}</textarea>`
-          : `<div class="quote-text">${escHtml(c.originalText)}</div>`
-        }
-      </div>
-
-      <div class="form-grid-4">
-        <div class="field-group" style="margin-bottom:0;">
-          <label for="edStatus">Status</label>
-          <select id="edStatus" class="input">
-            <option value="Pending">Pending</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Drafted">Drafted</option>
-            <option value="Verified">Verified in Manuscript</option>
-          </select>
-        </div>
-        <div class="field-group" style="margin-bottom:0;">
-          <label for="edDecision">Editorial Decision</label>
-          <select id="edDecision" class="input">
-            <option value="Made">Made</option>
-            <option value="Made in Part">Made in Part</option>
-            <option value="Respectfully Declined">Respectfully Declined</option>
-          </select>
-        </div>
-        <div class="field-group" style="margin-bottom:0;">
-          <label for="edQuadrant">Matrix Quadrant</label>
-          <select id="edQuadrant" class="input">
-            ${QUADRANTS.map(q => `<option value="${q.key}">${q.key}</option>`).join('')}
-          </select>
-        </div>
-        <div class="field-group" style="margin-bottom:0;">
-          <label for="edOwner">Owner / Co-Author</label>
-          <input id="edOwner" class="input" value="${escHtml(c.owner || '')}" placeholder="e.g. Lead Author">
-        </div>
-      </div>
-
-      ${c.decision === 'Respectfully Declined' ? `
-        <div class="decline-tip">
-          <strong>Editorial Discipline Tip:</strong> When declining a reviewer suggestion, state the scientific rationale clearly, cite supporting literature or empirical evidence, and note whether any clarifying sentence was added to the manuscript.
-        </div>
-      ` : ''}
-
-      <div class="field-group">
-        <label for="edResponse">Author Response</label>
-        <textarea id="edResponse" class="input" rows="5" placeholder="Write your direct, evidence-based response to this comment...">${escHtml(c.response || '')}</textarea>
-      </div>
-
-      <div class="field-group">
-        <label for="edChange">Quoted Manuscript Revision (Exact Changed Text)</label>
-        <textarea id="edChange" class="input" rows="3" placeholder="Paste the exact revised sentence or summary of new figure/table...">${escHtml(c.manuscriptChange || '')}</textarea>
-      </div>
-
-      <div class="field-group">
-        <label for="edLocation">Exact Manuscript Location (Section, Page, Line Numbers)</label>
-        <input id="edLocation" class="input mono" value="${escHtml(c.location || '')}" placeholder="e.g. Section 4.2, p. 11, Lines 280–296">
-      </div>
-
-      <div class="links-box">
-        <div style="font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted); margin-bottom:8px;">
-          Cross-Reviewer Links (Bidirectional)
-        </div>
-        <div id="linkChips" style="margin-bottom:8px;">
-          ${(c.links || []).map(l => `
-            <span class="link-chip">
-              <span class="id-badge" style="cursor:pointer;" data-jump-link="${escHtml(l.targetId)}">${escHtml(l.targetId)}</span>
-              <span class="pill ${l.type === 'Contradiction' ? 'pill-terra' : 'pill-navy'}">${escHtml(l.type)}</span>
-              <button data-remove-link="${escHtml(l.targetId)}" title="Remove bidirectional link">&times;</button>
-            </span>
-          `).join('') || '<span style="font-size:12px; color:var(--text-subtle);">No linked comments.</span>'}
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-          <select id="linkTarget" class="input" style="width:220px;">
-            <option value="">Select comment to link...</option>
-            ${otherComments.map(o => `<option value="${escHtml(o.id)}">${escHtml(o.id)} (${escHtml(o.reviewer)})</option>`).join('')}
-          </select>
-          <select id="linkType" class="input" style="width:150px;">
-            <option value="Overlap">Overlap (Same Issue)</option>
-            <option value="Contradiction">Contradiction</option>
-          </select>
-          <button class="btn btn-sm" id="btnAddLink">Add Link</button>
-        </div>
-      </div>
-    `;
-
-    document.getElementById('edStatus').value = c.status;
-    document.getElementById('edDecision').value = c.decision;
-    document.getElementById('edQuadrant').value = c.quadrant;
-
-    const bindField = (elId, key, reRenderList) => {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      const evt = el.tagName === 'SELECT' ? 'change' : 'input';
-      el.addEventListener(evt, () => {
-        c[key] = el.value;
-        saveState();
-        if (reRenderList) renderWorkspace();
-      });
-    };
-
-    bindField('edReviewer', 'reviewer', true);
-    bindField('edOriginal', 'originalText', false);
-    bindField('edStatus', 'status', true);
-    bindField('edDecision', 'decision', true);
-    bindField('edQuadrant', 'quadrant', false);
-    bindField('edOwner', 'owner', false);
-    bindField('edResponse', 'response', false);
-    bindField('edChange', 'manuscriptChange', false);
-    bindField('edLocation', 'location', false);
-
-    document.getElementById('btnToggleLock').onclick = () => {
-      quoteUnlocked = !quoteUnlocked;
-      renderDetail();
-    };
-
-    document.getElementById('btnDeleteComment').onclick = () => {
-      if (!confirm('Delete comment ' + c.id + '?')) return;
-      state.comments.forEach(other => {
-        other.links = (other.links || []).filter(l => l.targetId !== c.id);
-      });
-      state.comments = state.comments.filter(x => x.id !== c.id);
-      state.selectedId = state.comments[0] ? state.comments[0].id : null;
-      saveState();
-      renderWorkspace();
-      toast('Deleted ' + c.id);
-    };
-
-    document.getElementById('btnAtomicSplit').onclick = () => {
-      const idx = state.comments.findIndex(x => x.id === c.id);
-      if (idx === -1) return;
-      const baseId = c.id.replace(/[a-z]$/, '');
-      const existingSubs = state.comments.filter(x => x.id.startsWith(baseId) && x.id !== c.id);
-      const oldId = c.id;
-      const newIdA = oldId.endsWith('a') || oldId.endsWith('b') ? oldId : oldId + 'a';
-      const nextChar = String.fromCharCode(98 + existingSubs.length);
-      const newIdB = baseId + nextChar;
-
-      // Update bidirectional links pointing to oldId
-      if (oldId !== newIdA) {
-        state.comments.forEach(other => {
-          (other.links || []).forEach(l => {
-            if (l.targetId === oldId) l.targetId = newIdA;
-          });
-        });
-        c.id = newIdA;
-      }
-
-      const sentences = c.originalText.split(/(?<=[.!?])\s+/);
-      let partBText = c.originalText;
-      if (sentences.length >= 2) {
-        const mid = Math.ceil(sentences.length / 2);
-        c.originalText = sentences.slice(0, mid).join(' ');
-        partBText = sentences.slice(mid).join(' ');
-      }
-
-      const clone = {
-        id: newIdB,
-        reviewer: c.reviewer,
-        originalText: partBText,
-        status: 'Pending',
-        decision: 'Made',
-        quadrant: c.quadrant,
-        owner: c.owner,
-        response: '',
-        manuscriptChange: '',
-        location: '',
-        links: []
-      };
-
-      state.comments.splice(idx + 1, 0, clone);
-      state.selectedId = newIdB;
-      quoteUnlocked = true;
-      saveState();
-      renderWorkspace();
-      toast('Split into ' + newIdA + ' and ' + newIdB);
-    };
-
-    document.getElementById('btnAddLink').onclick = () => {
-      const targetId = document.getElementById('linkTarget').value;
-      const type = document.getElementById('linkType').value;
-      if (!targetId) return;
-      const target = state.comments.find(x => x.id === targetId);
-      if (!target) return;
-
-      c.links = (c.links || []).filter(l => l.targetId !== targetId);
-      c.links.push({ targetId, type });
-
-      target.links = (target.links || []).filter(l => l.targetId !== c.id);
-      target.links.push({ targetId: c.id, type });
-
-      saveState();
-      renderWorkspace();
-      toast('Linked ' + c.id + ' ↔ ' + targetId + ' (' + type + ')');
-    };
-
-    detail.querySelectorAll('[data-remove-link]').forEach(btn => {
-      btn.onclick = () => {
-        const tid = btn.dataset.removeLink;
-        c.links = (c.links || []).filter(l => l.targetId !== tid);
-        const target = state.comments.find(x => x.id === tid);
-        if (target) target.links = (target.links || []).filter(l => l.targetId !== c.id);
-        saveState();
-        renderWorkspace();
-        toast('Removed link with ' + tid);
-      };
-    });
-
-    detail.querySelectorAll('[data-jump-link]').forEach(badge => {
-      badge.onclick = () => {
-        state.selectedId = badge.dataset.jumpLink;
-        quoteUnlocked = false;
-        renderWorkspace();
-      };
-    });
-  }
-
-  ['wsSearch', 'filterReviewer', 'filterStatus', 'filterDecision', 'filterQuad'].forEach(id => {
-    document.getElementById(id).addEventListener('input', renderWorkspace);
-    document.getElementById(id).addEventListener('change', renderWorkspace);
-  });
-
-  document.getElementById('btnAddComment').onclick = () => {
-    const rev = document.getElementById('filterReviewer').value || 'Reviewer 1';
-    const prefix = rev.toLowerCase().includes('editor') ? 'E' : ('R' + (rev.match(/\d+/) ? rev.match(/\d+/)[0] : '1'));
-    const count = state.comments.filter(c => c.id.startsWith(prefix + '.')).length + 1;
-    const newItem = {
-      id: prefix + '.' + count,
-      reviewer: rev,
-      originalText: 'Paste verbatim reviewer comment here...',
-      status: 'Pending',
-      decision: 'Made',
-      quadrant: 'Clarification',
-      owner: 'Lead Author',
-      response: '',
-      manuscriptChange: '',
-      location: '',
-      links: []
-    };
-    state.comments.push(newItem);
-    state.selectedId = newItem.id;
-    quoteUnlocked = true;
-    saveState();
-    renderWorkspace();
-    toast('Added ' + newItem.id);
-  };
-
-  /* IMPORT PARSER */
-  function parseRawLetter(raw) {
-    const lines = raw.split(/\r?\n/);
-    let currentRev = 'Reviewer 1';
-    let buffer = [];
-    const results = [];
-
-    const flush = () => {
-      const txt = buffer.join(' ').trim();
-      if (txt.length > 8) {
-        results.push({ reviewer: currentRev, text: txt });
-      }
-      buffer = [];
-    };
-
-    const revHeaderRe = /^\s*(?:associate\s+editor|handling\s+editor|editor(?:-in-chief)?|reviewer\s*#?\s*\d+|referee\s*#?\s*\d+)\s*:?\s*$/i;
-    const itemStartRe = /^\s*(?:\d+[.)]|[-*•]|[A-Z]\d+\.\d+|\(\d+\))\s+(.+)/;
-
-    for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed) {
-        flush();
-        continue;
-      }
-      if (revHeaderRe.test(trimmed)) {
-        flush();
-        const cleaned = trimmed.replace(/[:#]/g, '').replace(/\s+/g, ' ').trim();
-        currentRev = cleaned.replace(/^referee/i, 'Reviewer');
-        continue;
-      }
-      const m = trimmed.match(itemStartRe);
-      if (m) {
-        flush();
-        buffer.push(m[1]);
-      } else {
-        buffer.push(trimmed);
-      }
-    }
-    flush();
-    return results;
-  }
-
-  function renderParsedPreview() {
-    document.getElementById('parsedCount').textContent = parsedDrafts.length;
-    document.getElementById('btnImportAppend').disabled = !parsedDrafts.length;
-    document.getElementById('btnImportReplace').disabled = !parsedDrafts.length;
-
-    const box = document.getElementById('parsedPreview');
-    if (!parsedDrafts.length) {
-      box.innerHTML = '<p style="color:var(--text-subtle); font-size:13px;">No comments detected yet.</p>';
-      return;
-    }
-
-    box.innerHTML = parsedDrafts.map((p, i) => `
-      <div class="parsed-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-          <input class="input" data-p-rev="${i}" value="${escHtml(p.reviewer)}" style="width:150px; padding:3px 7px; font-size:12px; font-weight:600;">
-          <div style="display:flex; gap:5px;">
-            ${i > 0 ? `<button class="btn btn-sm" data-p-merge="${i}">Merge Up</button>` : ''}
-            <button class="btn btn-danger btn-sm" data-p-del="${i}">Remove</button>
           </div>
         </div>
-        <textarea class="input serif" rows="2" data-p-txt="${i}" style="font-size:13px;">${escHtml(p.text)}</textarea>
+
+        <div class="surface">
+          <div class="surface-head">
+            <div>
+              <h2 class="surface-title">2. Review Parsed Cards <span class="count-chip tabular" id="parsedCount">0</span></h2>
+              <p class="surface-sub">Edit labels, merge split paragraphs, or remove noise before importing</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-sm" id="btnImportAppend" disabled>Append</button>
+              <button class="btn btn-primary btn-sm" id="btnImportReplace" disabled>Import &amp; Open</button>
+            </div>
+          </div>
+          <div class="surface-body parsed-scroll" id="parsedPreview">
+            <div class="inline-empty">
+              Paste your decision letter on the left and click <strong>Parse Into Cards</strong> to inspect each item before adding it to your workspace.
+            </div>
+          </div>
+        </div>
       </div>
-    `).join('');
+    </section>
 
-    box.querySelectorAll('[data-p-rev]').forEach(el => {
-      el.oninput = () => { parsedDrafts[+el.dataset.pRev].reviewer = el.value; };
-    });
-    box.querySelectorAll('[data-p-txt]').forEach(el => {
-      el.oninput = () => { parsedDrafts[+el.dataset.pTxt].text = el.value; };
-    });
-    box.querySelectorAll('[data-p-del]').forEach(btn => {
-      btn.onclick = () => { parsedDrafts.splice(+btn.dataset.pDel, 1); renderParsedPreview(); };
-    });
-    box.querySelectorAll('[data-p-merge]').forEach(btn => {
-      btn.onclick = () => {
-        const idx = +btn.dataset.pMerge;
-        parsedDrafts[idx - 1].text += ' ' + parsedDrafts[idx].text;
-        parsedDrafts.splice(idx, 1);
-        renderParsedPreview();
-      };
-    });
-  }
+    <!-- ==========================================
+         VIEW 5: EXPORT STUDIO
+         ========================================== -->
+    <section id="view-export" class="view">
+      <div class="export-grid">
+        <aside class="surface export-panel no-print">
+          <div class="surface-head">
+            <h2 class="surface-title">Compile &amp; Export</h2>
+          </div>
+          <div class="surface-body">
+            <div class="mini-label">Include in Response Letter</div>
+            <label class="toggle-row"><input type="checkbox" id="optCover" checked><span>Editor Cover Note</span></label>
+            <label class="toggle-row"><input type="checkbox" id="optSummary" checked><span>Revision Summary Table</span></label>
+            <label class="toggle-row"><input type="checkbox" id="optQuotes" checked><span>Verbatim Reviewer Quotes</span></label>
+            <label class="toggle-row"><input type="checkbox" id="optChanges" checked><span>Quoted Manuscript Changes</span></label>
 
-  function commitImport(replaceAll) {
-    if (replaceAll && !confirm('Replace all existing comments with these ' + parsedDrafts.length + ' parsed items?')) return;
-    if (replaceAll) state.comments = [];
+            <div class="field-group" style="margin-top:14px;">
+              <label for="optCoverText">Opening Note to Editor</label>
+              <textarea id="optCoverText" class="input" rows="4" placeholder="Thank the editor and reviewers and highlight major changes..."></textarea>
+            </div>
 
-    const counters = {};
-    state.comments.forEach(c => {
-      const p = c.id.split('.')[0];
-      counters[p] = (counters[p] || 0) + 1;
-    });
+            <div class="export-btns">
+              <button class="btn btn-primary" id="btnExportDoc">Download Word (.doc)</button>
+              <button class="btn" id="btnExportTex">Download LaTeX (.tex)</button>
+              <button class="btn" id="btnExportMd">Download Markdown (.md)</button>
+              <button class="btn" id="btnExportPrint">Print / Save PDF</button>
+            </div>
 
-    parsedDrafts.forEach(item => {
-      const rev = item.reviewer.trim() || 'Reviewer 1';
-      const prefix = rev.toLowerCase().includes('editor') ? 'E' : ('R' + (rev.match(/\d+/) ? rev.match(/\d+/)[0] : '1'));
-      counters[prefix] = (counters[prefix] || 0) + 1;
-      state.comments.push({
-        id: prefix + '.' + counters[prefix],
-        reviewer: rev,
-        originalText: item.text.trim(),
-        status: 'Pending',
-        decision: 'Made',
-        quadrant: 'Clarification',
-        owner: 'Lead Author',
-        response: '',
-        manuscriptChange: '',
-        location: '',
-        links: []
-      });
-    });
+            <div class="divider"></div>
 
-    state.selectedId = state.comments[0] ? state.comments[0].id : null;
-    saveState();
-    toast('Imported ' + parsedDrafts.length + ' comments');
-    parsedDrafts = [];
-    renderParsedPreview();
-    switchTab('workspace');
-  }
+            <div class="mini-label">Co-Author Project Backup</div>
+            <p class="helper-text">Export a <code>.json</code> file to email your workspace to a supervisor or co-author.</p>
+            <div class="btn-row">
+              <button class="btn" style="flex:1;" id="btnExportJson">Save .json</button>
+              <button class="btn" style="flex:1;" id="btnImportJson">Load .json</button>
+              <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden">
+            </div>
+          </div>
+        </aside>
 
-  document.getElementById('btnParseLetter').onclick = () => {
-    const raw = document.getElementById('rawLetterInput').value;
-    parsedDrafts = parseRawLetter(raw);
-    renderParsedPreview();
-    toast('Detected ' + parsedDrafts.length + ' comment blocks');
-  };
+        <div class="letter-sheet" id="letterPreview"></div>
+      </div>
+    </section>
 
-  document.getElementById('btnClearRaw').onclick = () => {
-    document.getElementById('rawLetterInput').value = '';
-    parsedDrafts = [];
-    renderParsedPreview();
-  };
+  </main>
 
-  document.getElementById('btnLoadSampleRaw').onclick = () => {
-    document.getElementById('rawLetterInput').value =
-`Editor:
-1. Please ensure all supplementary tables are clearly referenced in the main text.
+  <!-- PRIVACY SHIELD MODAL -->
+  <div class="modal-backdrop no-print" id="privacyModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3>Verifiable Privacy Shield</h3>
+          <p>Zero servers &middot; Zero tracking &middot; Zero AI APIs</p>
+        </div>
+        <button class="btn btn-sm" id="btnClosePrivacy">Close</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-copy">
+          Peer-review letters are strictly confidential. RebuttalOS runs entirely inside your browser using static local files. Nothing you paste or type ever leaves your device.
+        </p>
+        <div class="privacy-specs">
+          <div class="spec-row">
+            <span class="spec-tag mono">CSP</span>
+            <span>Ships with <code>connect-src 'none'</code>, instructing Chrome, Firefox, and Safari to block all outbound network requests.</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-tag mono">DISK</span>
+            <span>Drafts are saved only in your browser&rsquo;s <code>localStorage</code> and portable <code>.json</code> backups.</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-tag mono">OFFLINE</span>
+            <span>Zero external fonts or CDN scripts. Unzip the repo and open <code>index.html</code> with Wi-Fi turned off.</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnRunCspTest">Run Live Network Isolation Test</button>
+        <div id="cspResult" class="csp-box hidden"></div>
+      </div>
+    </div>
+  </div>
 
-Reviewer 1:
-1. The model validation period should be extended to include the 2020–2023 drought years.
-2. Please clarify the exact units in Figure 2 and Table 1.
+  <!-- SHORTCUTS MODAL -->
+  <div class="modal-backdrop no-print" id="shortcutsModal" aria-hidden="true">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3>Keyboard Shortcuts</h3>
+        <button class="btn btn-sm" id="btnCloseShortcuts">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-list">
+          <div class="sc-row"><span>Next / Previous comment (in Workspace)</span><kbd>J</kbd> / <kbd>K</kbd></div>
+          <div class="sc-row"><span>Focus search bar</span><kbd>/</kbd></div>
+          <div class="sc-row"><span>Add new comment</span><kbd>N</kbd></div>
+          <div class="sc-row"><span>Switch tabs (1&ndash;5)</span><kbd>1</kbd>&ndash;<kbd>5</kbd></div>
+          <div class="sc-row"><span>Close dialog</span><kbd>Esc</kbd></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-Reviewer #2:
-1. The discussion section could be tightened to highlight key policy implications more directly.
-2. Have the authors considered alternative weighting schemes for the composite index?`;
-  };
+  <div class="toast no-print" id="toast" role="status" aria-live="polite"></div>
 
-  document.getElementById('btnImportAppend').onclick = () => commitImport(false);
-  document.getElementById('btnImportReplace').onclick = () => commitImport(true);
-
-  /* EXPORT STUDIO */
-  function getExportOpts() {
-    return {
-      cover: document.getElementById('optCover').checked,
-      summary: document.getElementById('optSummary').checked,
-      quotes: document.getElementById('optQuotes').checked,
-      changes: document.getElementById('optChanges').checked,
-      coverText: document.getElementById('optCoverText').value
-    };
-  }
-
-  function buildLetterHtml() {
-    const o = getExportOpts();
-    const conflicts = collectUniqueLinks().filter(l => l.type === 'Contradiction');
-    let html = `
-      <h2>Point-by-Point Response to Reviewers</h2>
-      <p style="font-family:sans-serif; font-size:12.5px; color:#555; margin-bottom:18px;">
-        <strong>Manuscript:</strong> ${escHtml(state.meta.title)}<br>
-        <strong>Journal:</strong> ${escHtml(state.meta.journal)} &nbsp;|&nbsp;
-        <strong>ID:</strong> ${escHtml(state.meta.msId)} &nbsp;|&nbsp;
-        <strong>Round:</strong> ${escHtml(state.meta.round)}
-      </p>
-    `;
-
-    if (o.cover) {
-      html += `<h3>Note to the Editor</h3><p>${escHtml(o.coverText)}</p>`;
-      if (conflicts.length) {
-        html += `<p style="margin-top:8px;"><strong>Editorial Note on Divergent Reviewer Suggestions:</strong> We noted differing recommendations between ` +
-          conflicts.map(c => `${escHtml(c.a)} and ${escHtml(c.b)}`).join('; ') +
-          `. Our balanced resolution is detailed under those items below.</p>`;
-      }
-    }
-
-    if (o.summary) {
-      const made = state.comments.filter(c => c.decision === 'Made').length;
-      const part = state.comments.filter(c => c.decision === 'Made in Part').length;
-      const dec = state.comments.filter(c => c.decision === 'Respectfully Declined').length;
-      html += `
-        <h3>Summary of Revisions</h3>
-        <table style="width:100%; border-collapse:collapse; font-family:sans-serif; font-size:12.5px; margin-bottom:14px;">
-          <tr style="background:#F1EFE9;">
-            <th style="border:1px solid #C9C5B9; padding:6px 10px; text-align:left;">Total Comments</th>
-            <th style="border:1px solid #C9C5B9; padding:6px 10px; text-align:left;">Changes Made</th>
-            <th style="border:1px solid #C9C5B9; padding:6px 10px; text-align:left;">Made in Part</th>
-            <th style="border:1px solid #C9C5B9; padding:6px 10px; text-align:left;">Respectfully Declined</th>
-          </tr>
-          <tr>
-            <td style="border:1px solid #C9C5B9; padding:6px 10px;">${state.comments.length}</td>
-            <td style="border:1px solid #C9C5B9; padding:6px 10px;">${made}</td>
-            <td style="border:1px solid #C9C5B9; padding:6px 10px;">${part}</td>
-            <td style="border:1px solid #C9C5B9; padding:6px 10px;">${dec}</td>
-          </tr>
-        </table>
-      `;
-    }
-
-    getReviewers().forEach(rev => {
-      const items = state.comments.filter(c => c.reviewer === rev);
-      html += `<h3>${escHtml(rev)}</h3>`;
-      items.forEach(c => {
-        html += `<div class="letter-block">`;
-        html += `<div style="font-family:sans-serif; font-size:12.5px; margin-bottom:4px;"><strong>${escHtml(c.id)}</strong> &mdash; <span>[${escHtml(c.decision)}]</span></div>`;
-        if (o.quotes) {
-          html += `<div class="letter-quote">&ldquo;${escHtml(c.originalText)}&rdquo;</div>`;
-        }
-        html += `<p><strong>Response:</strong> ${escHtml(c.response || '[Response pending]')}</p>`;
-        if (o.changes && (c.manuscriptChange || c.location)) {
-          html += `<div class="letter-rev"><strong>Manuscript Revision:</strong> ${escHtml(c.manuscriptChange || '')}${c.location ? ` <span style="color:#555;">(${escHtml(c.location)})</span>` : ''}</div>`;
-        }
-        html += `</div>`;
-      });
-    });
-
-    return html;
-  }
-
-  function renderExportPreview() {
-    document.getElementById('letterPreview').innerHTML = buildLetterHtml();
-  }
-
-  ['optCover', 'optSummary', 'optQuotes', 'optChanges'].forEach(id => {
-    document.getElementById(id).addEventListener('change', renderExportPreview);
-  });
-  document.getElementById('optCoverText').addEventListener('input', e => {
-    state.meta.coverNote = e.target.value;
-    saveState();
-    renderExportPreview();
-  });
-
-  function downloadFile(filename, content, mime) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  document.getElementById('btnExportDoc').onclick = () => {
-    const docHtml = '\uFEFF<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Response to Reviewers</title><style>body{font-family:Georgia,serif;line-height:1.6;color:#111;max-width:740px;margin:24px auto;}h3{font-family:Arial,sans-serif;font-size:12pt;color:#1D3557;border-bottom:1px solid #999;padding-bottom:4px;margin-top:20px;}.letter-quote{background:#F4F4F0;border-left:3px solid #1D3557;padding:8px 12px;font-style:italic;margin:6px 0;}.letter-rev{background:#F1F7F3;border-left:3px solid #2E6F40;padding:8px 12px;margin-top:6px;}</style></head><body>' + buildLetterHtml() + '</body></html>';
-    downloadFile((state.meta.msId || 'Response_Letter') + '_Response.doc', docHtml, 'application/msword;charset=utf-8');
-    toast('Downloaded Word (.doc) response letter');
-  };
-
-  document.getElementById('btnExportTex').onclick = () => {
-    const o = getExportOpts();
-    let tex = `\\documentclass[11pt]{article}
-\\usepackage[margin=1in]{geometry}
-\\usepackage[T1]{fontenc}
-\\usepackage[utf8]{inputenc}
-\\usepackage{xcolor}
-\\usepackage{parskip}
-
-\\definecolor{navy}{HTML}{1D3557}
-\\definecolor{sage}{HTML}{2E6F40}
-
-\\begin{document}
-\\section*{Point-by-Point Response to Reviewers}
-\\textbf{Manuscript:} ${escLatex(state.meta.title)} \\\\
-\\textbf{Journal:} ${escLatex(state.meta.journal)} \\quad | \\quad \\textbf{ID:} ${escLatex(state.meta.msId)} \\quad | \\quad \\textbf{Round:} ${escLatex(state.meta.round)}
-
-`;
-    if (o.cover) {
-      tex += `\\subsection*{Note to the Editor}\n${escLatex(o.coverText)}\n\n`;
-    }
-    getReviewers().forEach(rev => {
-      tex += `\\subsection*{${escLatex(rev)}}\n`;
-      state.comments.filter(c => c.reviewer === rev).forEach(c => {
-        tex += `\\textbf{\\textcolor{navy}{${escLatex(c.id)}}} [${escLatex(c.decision)}] \\\\\n`;
-        if (o.quotes) {
-          tex += `\\begin{quote}\\textit{${escLatex(c.originalText)}}\\end{quote}\n`;
-        }
-        tex += `\\textbf{Response:} ${escLatex(c.response || '[Response pending]')}\n\n`;
-        if (o.changes && (c.manuscriptChange || c.location)) {
-          tex += `\\textcolor{sage}{\\textbf{Manuscript Revision:}} ${escLatex(c.manuscriptChange || '')}` +
-            (c.location ? ` (${escLatex(c.location)})` : '') + `\n\n`;
-        }
-      });
-    });
-    tex += `\\end{document}\n`;
-    downloadFile((state.meta.msId || 'Response_Letter') + '_Response.tex', tex, 'application/x-tex;charset=utf-8');
-    toast('Downloaded Overleaf-ready LaTeX (.tex)');
-  };
-
-  document.getElementById('btnExportMd').onclick = () => {
-    const o = getExportOpts();
-    let md = `# Point-by-Point Response to Reviewers\n\n`;
-    md += `**Manuscript:** ${state.meta.title}  \n**Journal:** ${state.meta.journal} | **ID:** ${state.meta.msId} | **Round:** ${state.meta.round}\n\n`;
-    if (o.cover) md += `## Note to the Editor\n\n${o.coverText}\n\n`;
-    getReviewers().forEach(rev => {
-      md += `## ${rev}\n\n`;
-      state.comments.filter(c => c.reviewer === rev).forEach(c => {
-        md += `### ${c.id} — [${c.decision}]\n\n`;
-        if (o.quotes) md += `> ${c.originalText}\n\n`;
-        md += `**Response:** ${c.response || '[Response pending]'}\n\n`;
-        if (o.changes && (c.manuscriptChange || c.location)) {
-          md += `**Manuscript Revision:** ${c.manuscriptChange || ''}${c.location ? ` *(${c.location})*` : ''}\n\n`;
-        }
-      });
-    });
-    downloadFile((state.meta.msId || 'Response_Letter') + '_Response.md', md, 'text/markdown;charset=utf-8');
-    toast('Downloaded Markdown (.md)');
-  };
-
-  document.getElementById('btnExportPrint').onclick = () => window.print();
-
-  document.getElementById('btnExportJson').onclick = () => {
-    downloadFile((state.meta.msId || 'rebuttalos') + '_backup.json', JSON.stringify(state, null, 2), 'application/json');
-    toast('Saved .json project backup');
-  };
-
-  document.getElementById('btnImportJsonTrigger').onclick = () => document.getElementById('jsonFileInput').click();
-  document.getElementById('jsonFileInput').onchange = e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const parsed = JSON.parse(ev.target.result);
-        if (!parsed || !Array.isArray(parsed.comments)) throw new Error('Invalid format');
-        state = parsed;
-        saveState();
-        renderWarRoom();
-        renderWorkspace();
-        renderExportPreview();
-        toast('Loaded project from ' + file.name);
-      } catch (err) {
-        alert('Could not read JSON backup: ' + err.message);
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
-
-  /* PRIVACY SHIELD & OFFLINE DOWNLOAD */
-  function downloadOfflineCopy() {
-    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-    downloadFile('RebuttalOS-offline.html', html, 'text/html;charset=utf-8');
-    toast('Downloaded standalone RebuttalOS-offline.html');
-  }
-
-  document.getElementById('btnOfflineDownload').onclick = downloadOfflineCopy;
-  document.getElementById('btnModalOffline').onclick = downloadOfflineCopy;
-
-  const modal = document.getElementById('privacyModal');
-  document.getElementById('btnPrivacy').onclick = () => {
-    document.getElementById('cspResult').className = 'csp-result';
-    modal.classList.add('open');
-  };
-  document.getElementById('btnClosePrivacy').onclick = () => modal.classList.remove('open');
-  modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
-
-  document.getElementById('btnRunCspTest').onclick = async () => {
-    const resEl = document.getElementById('cspResult');
-    try {
-      await fetch('https://example.com/rebuttalos-isolation-test', { mode: 'no-cors' });
-      resEl.className = 'csp-result csp-fail';
-      resEl.textContent = 'Unexpected: outbound request was not blocked by this browser environment.';
-    } catch (err) {
-      resEl.className = 'csp-result csp-pass';
-      resEl.innerHTML = '<strong>Passed — Blocked by Browser CSP.</strong> Attempted outbound request was refused locally. Zero data can leave this page.';
-    }
-  };
-
-  document.getElementById('btnSample').onclick = () => {
-    if (!confirm('Load the realistic R1 Major Revision sample dataset?')) return;
-    state = createSampleState();
-    saveState();
-    renderWarRoom();
-    renderWorkspace();
-    renderExportPreview();
-    toast('Loaded Sample R1 Major Revision');
-  };
-
-  // Init
-  renderWarRoom();
-  renderExportPreview();
-})();
-</script>
+  <script src="app.js"></script>
 </body>
 </html>
